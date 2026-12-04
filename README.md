@@ -200,6 +200,8 @@ that touches `examples/BrightTransit/` or the workflow file itself. The tag is
 `v<versionName>-build.<run number>`, with `versionName` read from `lighttool.toml` — a push that
 only edits docs elsewhere in the repo does not cut a release.
 
+- **v2.0.1** (2026-12-03) — Built on Light SDK 0.3.0. Search opens Light's system keyboard
+  where LightOS has one, and the SDK's built-in keyboard otherwise.
 - **v2.0.0** (2026-11-12) — Rewritten after feedback from Light. Home is only your saved
   stations; one bottom row everywhere (nearby, search, refresh); "Save" replaces "Star". Trains are
   grouped by where they go ("Manhattan", not "Uptown", for the L) and each shows its last stop from

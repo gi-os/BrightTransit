@@ -333,7 +333,9 @@ class LightSdkPlugin : Plugin<Project> {
         // Always (re)write the manifest at configure time so it's present
         // before AGP starts wiring up its tasks. Cheap; the file is tiny.
         generatedManifestDir.mkdirs()
-        generatedManifest.writeText(ManifestGenerator.render(metadata))
+        // Local fork: the manifest names a launcher icon only when this tool has one.
+        val launcherIcons = LauncherIcons.of(File(project.projectDir, "src/main/res"))
+        generatedManifest.writeText(ManifestGenerator.render(metadata, launcherIcons))
 
         val ac = project.extensions.getByType(
             com.android.build.api.variant.ApplicationAndroidComponentsExtension::class.java

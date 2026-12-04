@@ -12,7 +12,10 @@ package com.thelightphone.plugin
  * injection.
  */
 object ManifestGenerator {
-    fun render(metadata: LightToolMetadata): String = buildString {
+    fun render(
+        metadata: LightToolMetadata,
+        launcherIcons: LauncherIcons = LauncherIcons(),
+    ): String = buildString {
         appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
         appendLine("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
         // A capability declares what the tool does and the permissions it needs
@@ -81,6 +84,22 @@ object ManifestGenerator {
             )
         )
 
+        // Only tools that opted in carry the alarm and boot receiver, so no other
+        // tool wakes on every boot.
+        val alertReceiver = marginBlock(
+            if (LightToolPolicy.ALERTS !in metadata.capabilities) emptyList() else listOf(
+                """        <receiver""",
+                """            android:name="com.thelightphone.sdk.LightAlertReceiver"""",
+                """            android:exported="false">""",
+                """            <intent-filter>""",
+                """                <action android:name="android.intent.action.BOOT_COMPLETED" />""",
+                """                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />""",
+                """                <action android:name="com.thelightphone.sdk.action.FIRE_ALERT" />""",
+                """            </intent-filter>""",
+                """        </receiver>""",
+            )
+        )
+
         val cleartext = marginBlock(
             if (LightToolPolicy.CLEARTEXT_HTTP !in metadata.capabilities) emptyList() else listOf(
                 """        android:usesCleartextTraffic="true"""",
@@ -91,13 +110,18 @@ object ManifestGenerator {
                 """        android:largeHeap="true"""",
             )
         )
+        // Local fork: a launcher icon is named only when the tool has it (see LauncherIcons).
+        val launcherIcon = marginBlock(
+            listOfNotNull(
+                """        android:icon="@mipmap/ic_launcher"""".takeIf { launcherIcons.icon },
+                """        android:roundIcon="@mipmap/ic_launcher_round"""".takeIf { launcherIcons.round },
+            )
+        )
         appendLine(
             """
             |    <application
             |        android:name="com.thelightphone.sdk.LightSdkApplication"
-            |        android:label="${xmlAttr(metadata.label)}"
-            |        android:icon="@mipmap/ic_launcher"
-            |        android:roundIcon="@mipmap/ic_launcher_round"
+            |        android:label="${xmlAttr(metadata.label)}"$launcherIcon
             |        android:supportsRtl="true"$cleartext$largeHeap
             |        android:theme="@style/LightSdk.Theme.Splash">
             |        <meta-data
@@ -123,7 +147,7 @@ object ManifestGenerator {
             |            <meta-data
             |                android:name="com.thelightphone.sdk.SDK_VERSION"
             |                android:value="${'$'}{sdkVersion}" />
-            |        </receiver>$detachedAudioService$toolManagerProvider
+            |        </receiver>$alertReceiver$detachedAudioService$toolManagerProvider
             |    </application>
             |    <queries>
             |        <intent>
