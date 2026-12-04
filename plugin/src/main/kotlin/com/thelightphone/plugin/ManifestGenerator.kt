@@ -12,7 +12,10 @@ package com.thelightphone.plugin
  * injection.
  */
 object ManifestGenerator {
-    fun render(metadata: LightToolMetadata): String = buildString {
+    fun render(
+        metadata: LightToolMetadata,
+        launcherIcons: LauncherIcons = LauncherIcons(),
+    ): String = buildString {
         appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
         appendLine("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
         // A capability declares what the tool does and the permissions it needs
@@ -107,13 +110,18 @@ object ManifestGenerator {
                 """        android:largeHeap="true"""",
             )
         )
+        // Local fork: a launcher icon is named only when the tool has it (see LauncherIcons).
+        val launcherIcon = marginBlock(
+            listOfNotNull(
+                """        android:icon="@mipmap/ic_launcher"""".takeIf { launcherIcons.icon },
+                """        android:roundIcon="@mipmap/ic_launcher_round"""".takeIf { launcherIcons.round },
+            )
+        )
         appendLine(
             """
             |    <application
             |        android:name="com.thelightphone.sdk.LightSdkApplication"
-            |        android:label="${xmlAttr(metadata.label)}"
-            |        android:icon="@mipmap/ic_launcher"
-            |        android:roundIcon="@mipmap/ic_launcher_round"
+            |        android:label="${xmlAttr(metadata.label)}"$launcherIcon
             |        android:supportsRtl="true"$cleartext$largeHeap
             |        android:theme="@style/LightSdk.Theme.Splash">
             |        <meta-data
